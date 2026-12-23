@@ -47,7 +47,10 @@ kullanımı geçici olarak 55 MB civarına çıkar, kapanınca geri verilir.</su
 
 ## Kurulum
 
-[Rust](https://rustup.rs) kuruluysa:
+**[rusty-shot.exe dosyasını indir](https://github.com/aclxkatirant/rusty-shot/releases/latest/download/rusty-shot.exe)** ve çalıştır. Kurulum gerekmez.
+
+Program dijital olarak imzalı olmadığı için Windows ilk açılışta SmartScreen uyarısı gösterebilir.
+İstersen [Rust](https://rustup.rs) ile kendin derleyebilirsin:
 
 ```powershell
 git clone https://github.com/aclxkatirant/rusty-shot.git

@@ -39,7 +39,10 @@ rises to about 55 MB and is released afterwards.</sub>
 
 ## Install
 
-With [Rust](https://rustup.rs) installed:
+**[Download rusty-shot.exe](https://github.com/aclxkatirant/rusty-shot/releases/latest/download/rusty-shot.exe)** and run it. There is nothing to install.
+
+The program is not digitally signed, so Windows may show a SmartScreen warning the first time.
+You can also build it yourself with [Rust](https://rustup.rs):
 
 ```powershell
 git clone https://github.com/aclxkatirant/rusty-shot.git
