@@ -19,10 +19,10 @@
 - Save folder missing or invalid, clipboard busy: the user is told, the app keeps running.
 
 ## Tasks
-- [ ] 1. `geom.rs`, `config.rs`: `R` rectangle maths, ini and hotkey parsing (unit tests)
-- [ ] 2. `capture.rs`, `export.rs`: `Dib`, screen grab, window list, PNG, clipboard (unit tests)
-- [ ] 3. `main.rs`, `tray.rs`, `lang.rs`: single instance, tray, hotkeys, quick captures, autostart
-- [ ] 4. `gdip.rs`, `shapes.rs`: run-time GDI+ and annotation shapes (unit tests)
-- [ ] 5. `toolbar.rs`, `overlay.rs`: selection, magnifier, drawing, text, undo (headless render tests)
-- [ ] 6. Logo (SVG, exe and tray icon embedded by `build.rs`)
-- [ ] 7. End-to-end run, latency and memory measurements, illustrated README
+- [x] 1. `geom.rs`, `config.rs`: `R` rectangle maths, ini and hotkey parsing (unit tests)
+- [x] 2. `capture.rs`, `export.rs`: `Dib`, screen grab, window list, PNG, clipboard (unit tests)
+- [x] 3. `main.rs`, `tray.rs`, `lang.rs`: single instance, tray, hotkeys, quick captures, autostart
+- [x] 4. `gdip.rs`, `shapes.rs`: run-time GDI+ and annotation shapes (unit tests)
+- [x] 5. `toolbar.rs`, `overlay.rs`: selection, magnifier, drawing, text, undo (headless render tests)
+- [x] 6. Logo (SVG, exe and tray icon embedded by `build.rs`)
+- [x] 7. End-to-end run, latency and memory measurements, illustrated README

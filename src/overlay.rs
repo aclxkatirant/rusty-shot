@@ -1085,59 +1085,54 @@ mod tests {
         time("encode a full PNG", &mut || crate::export::write_png(&o.shot, full, std::io::sink()).unwrap());
     }
 
-    /// Writes pictures of the interface to `target/preview` for the README.
+    /// Reads an RGB or RGBA picture of 1440 by 900 pixels.
+    fn load_scene(path: &str) -> Dib {
+        let f = std::io::BufReader::new(std::fs::File::open(path).unwrap());
+        let mut r = png::Decoder::new(f).read_info().unwrap();
+        let mut buf = vec![0; r.output_buffer_size().unwrap()];
+        let i = r.next_frame(&mut buf).unwrap();
+        let mut d = Dib::new(i.width as i32, i.height as i32).unwrap();
+        for (p, c) in d.px_mut().iter_mut().zip(buf.chunks_exact(i.color_type.samples())) {
+            *p = (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32;
+        }
+        d
+    }
+
+    /// Makes the README pictures in `docs/images` from `RUSTYSHOT_SCENE`.
     #[test]
-    fn preview() {
-        let dir = std::path::Path::new("target/preview");
-        std::fs::create_dir_all(dir).unwrap();
+    #[ignore = "needs a scene picture"]
+    fn readme_images() {
+        let scene = std::env::var("RUSTYSHOT_SCENE").unwrap();
         let shot = |o: &mut Overlay, name: &str| {
             let full = o.back.rect();
             o.compose(full);
-            let f = std::fs::File::create(dir.join(name)).unwrap();
+            let f = std::fs::File::create(format!("docs/images/{name}")).unwrap();
             crate::export::write_png(&o.back, full, f).unwrap();
         };
-        let mut o = overlay();
-        o.moved((420, 300));
-        shot(&mut o, "pick.png");
-        drag(&mut o, (160, 90), (1120, 640));
-        let color = |o: &mut Overlay, i| o.press(Btn::Color(i));
-        kind(&mut o, Kind::Rect);
-        drag(&mut o, (200, 140), (400, 260));
-        color(&mut o, 4);
+        PREFS.set(Prefs { color: COLORS[0], width: 4, fill: false });
+        let full = R::new(0, 0, 1440, 900);
+        let win = R::new(170, 70, 1270, 770);
+        let mut o = Overlay::new(load_scene(&scene), vec![win], vec![full], 1.0).unwrap();
+        o.moved((345, 158));
+        shot(&mut o, "select.png");
+
+        drag(&mut o, (200, 120), (1240, 740));
         kind(&mut o, Kind::Ellipse);
-        drag(&mut o, (440, 140), (640, 260));
-        color(&mut o, 3);
-        kind(&mut o, Kind::Triangle);
-        drag(&mut o, (680, 140), (840, 260));
-        o.press(Btn::Fill);
-        color(&mut o, 5);
-        kind(&mut o, Kind::Diamond);
-        drag(&mut o, (880, 140), (1060, 260));
-        o.press(Btn::Fill);
-        color(&mut o, 0);
+        drag(&mut o, (668, 360), (772, 432));
         kind(&mut o, Kind::Arrow);
-        drag(&mut o, (220, 420), (400, 320));
-        color(&mut o, 1);
-        kind(&mut o, Kind::Line);
-        drag(&mut o, (440, 420), (640, 320));
-        color(&mut o, 2);
-        kind(&mut o, Kind::Marker);
-        drag(&mut o, (680, 370), (840, 370));
-        kind(&mut o, Kind::Blur);
-        drag(&mut o, (880, 310), (1060, 430));
-        color(&mut o, 6);
-        kind(&mut o, Kind::Pen);
-        o.moved((220, 540));
-        o.down((220, 540));
-        for i in 0..60 {
-            o.moved((220 + i * 6, 540 + ((i as f32 / 5.0).sin() * 40.0) as i32));
-        }
-        o.up((580, 540));
-        o.press(Btn::Width(2));
+        drag(&mut o, (560, 252), (668, 356));
         kind(&mut o, Kind::Text);
-        o.down((660, 540));
-        write(&mut o, "Merhaba, dünya!");
-        let tip = o.bar.as_ref().unwrap().cells[10].1.center();
+        o.down((386, 232));
+        write(&mut o, "Perşembe ne oldu?");
+        kind(&mut o, Kind::Blur);
+        drag(&mut o, (514, 540), (740, 662));
+        o.press(Btn::Color(2));
+        kind(&mut o, Kind::Marker);
+        drag(&mut o, (226, 558), (290, 558));
+        o.press(Btn::Color(4));
+        kind(&mut o, Kind::Rect);
+        drag(&mut o, (870, 580), (1230, 614));
+        let tip = o.bar.as_ref().unwrap().cells[5].1.center();
         o.moved(tip);
         shot(&mut o, "edit.png");
     }
