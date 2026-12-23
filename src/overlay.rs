@@ -816,6 +816,10 @@ pub fn open(owner: HWND, msg: u32) -> bool {
         o.hwnd = hwnd;
         OVERLAY.set(Some(o));
         ShowWindow(hwnd, SW_SHOW);
+        // Windows only lets the process with the latest input take the
+        // keyboard focus. An empty mouse event counts and does nothing else.
+        let nothing = INPUT { r#type: INPUT_MOUSE, ..mem::zeroed() };
+        SendInput(1, &nothing, mem::size_of::<INPUT>() as i32);
         SetForegroundWindow(hwnd);
         SetFocus(hwnd);
         UpdateWindow(hwnd);
@@ -1053,6 +1057,32 @@ mod tests {
         o.compose(R::new(880, 590, 1000, 700));
         let bad = o.back.px().iter().zip(&want).filter(|(a, b)| *a & 0xFFFFFF != *b & 0xFFFFFF).count();
         assert_eq!(bad, 0);
+    }
+
+    /// `cargo test --release bench -- --ignored --nocapture`
+    #[test]
+    #[ignore = "reads the real screen and prints timings"]
+    fn bench() {
+        let time = |name: &str, f: &mut dyn FnMut()| {
+            let mut v: Vec<f64> = (0..15)
+                .map(|_| {
+                    let t = std::time::Instant::now();
+                    f();
+                    t.elapsed().as_secs_f64() * 1000.0
+                })
+                .collect();
+            v.sort_by(f64::total_cmp);
+            println!("{name:28} {:6.1} ms", v[7]);
+        };
+        let vs = capture::virtual_screen();
+        time("grab the screen", &mut || drop(capture::grab(vs)));
+        time("list windows", &mut || drop(capture::windows()));
+        time("load GDI+", &mut || drop(Gdip::load()));
+        let mut o = Overlay::new(capture::grab(vs).unwrap(), vec![], vec![vs], 1.0).unwrap();
+        let full = o.back.rect();
+        time("compose the whole screen", &mut || o.compose(full));
+        time("compose 200 x 200", &mut || o.compose(R::new(500, 500, 700, 700)));
+        time("encode a full PNG", &mut || crate::export::write_png(&o.shot, full, std::io::sink()).unwrap());
     }
 
     /// Writes pictures of the interface to `target/preview` for the README.

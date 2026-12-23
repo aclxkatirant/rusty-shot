@@ -10,6 +10,7 @@ mod gdip;
 mod geom;
 mod lang;
 mod overlay;
+mod prtsc;
 mod shapes;
 mod toolbar;
 mod tray;
@@ -139,6 +140,7 @@ fn trim_memory() {
 fn register_hotkeys(hwnd: HWND) -> bool {
     let keys = app(|a| a.config.hotkeys.clone()).unwrap_or_default();
     let mut failed = Vec::new();
+    prtsc::remove();
     for (i, k) in keys.iter().enumerate() {
         let id = (i + 1) as i32;
         unsafe {
@@ -146,8 +148,13 @@ fn register_hotkeys(hwnd: HWND) -> bool {
             if k.is_empty() {
                 continue;
             }
-            let ok = config::parse_hotkey(k)
-                .is_some_and(|(m, vk)| RegisterHotKey(hwnd, id, m | MOD_NOREPEAT, vk) != 0);
+            let ok = match config::parse_hotkey(k) {
+                Some((0, vk)) if vk == VK_SNAPSHOT as u32 && prtsc::taken_by_windows() => {
+                    prtsc::install(hwnd, id as usize)
+                }
+                Some((m, vk)) => RegisterHotKey(hwnd, id, m | MOD_NOREPEAT, vk) != 0,
+                None => false,
+            };
             if !ok {
                 failed.push(k.as_str());
             }
@@ -158,8 +165,8 @@ fn register_hotkeys(hwnd: HWND) -> bool {
             "{}\n{}",
             failed.join(", "),
             tr(
-                "Another program uses it. Change it in the settings, or turn off Windows' own Print Screen shortcut.",
-                "Başka bir program kullanıyor. Ayarlardan değiştir ya da Windows'un kendi Print Screen kısayolunu kapat.",
+                "Another program may be using it. You can change it in the settings.",
+                "Başka bir program kullanıyor olabilir. Ayarlardan değiştirebilirsin.",
             )
         );
         tray::balloon(hwnd, tr("Hotkey not available", "Kısayol kullanılamıyor"), &text, true);
@@ -284,6 +291,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 run(hwnd, cmd);
             }
             WM_DESTROY => {
+                prtsc::remove();
                 tray::remove(hwnd);
                 PostQuitMessage(0);
             }
