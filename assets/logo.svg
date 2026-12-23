@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="RustyShot">
+  <rect width="256" height="256" rx="58" fill="#D9572B"/>
+  <g fill="none" stroke="#FFF1E4" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M46 92V64a18 18 0 0 1 18-18h28"/>
+    <path d="M210 92V64a18 18 0 0 0-18-18h-28"/>
+    <path d="M46 164v28a18 18 0 0 0 18 18h28"/>
+    <path d="M210 164v28a18 18 0 0 1-18 18h-28"/>
+  </g>
+  <g stroke="#FFF1E4" stroke-width="10" stroke-linecap="round">
+    <path d="M108 108L102 86M148 108l6-22"/>
+  </g>
+  <circle cx="101" cy="82" r="12" fill="#FFF1E4"/>
+  <circle cx="155" cy="82" r="12" fill="#FFF1E4"/>
+  <circle cx="102" cy="81" r="5.5" fill="#2A1A14"/>
+  <circle cx="154" cy="81" r="5.5" fill="#2A1A14"/>
+  <ellipse cx="128" cy="143" rx="55" ry="47" fill="#FFF1E4"/>
+  <circle cx="128" cy="143" r="32" fill="#2A1A14"/>
+  <circle cx="128" cy="143" r="18" fill="#D9572B"/>
+  <circle cx="138" cy="132" r="7" fill="#FFF1E4"/>
+</svg>

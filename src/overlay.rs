@@ -145,7 +145,7 @@ impl Overlay {
     }
 
     fn lens(&self) -> R {
-        let (w, h, d) = (self.px(136.0), self.px(164.0), self.px(20.0));
+        let (w, h, d) = (self.px(146.0), self.px(170.0), self.px(20.0));
         let (x, y) = self.mouse;
         let mon = self.mon_at(self.mouse);
         let l = if x + d + w > mon.r { x - d - w } else { x + d };
@@ -656,7 +656,7 @@ impl Overlay {
     }
 
     fn draw_frame(&self, g: &Gfx, r: &R) {
-        let w = self.scale.max(1.0) * 1.5;
+        let w = (self.scale * 2.0).round();
         let (l, t, rr, b) = (r.l as f32, r.t as f32, r.r as f32, r.b as f32);
         let h = w / 2.0;
         g.poly(&[(l - h, t - h), (rr + h, t - h), (rr + h, b + h), (l - h, b + h)], ACCENT, w);
@@ -685,8 +685,9 @@ impl Overlay {
         const N: i32 = 17;
         let s = self.scale;
         g.fill_round(&r, 6.0 * s, 0xFF24211F);
-        let cell = r.w() / N;
-        let (x0, y0) = (r.l + (r.w() - cell * N) / 2, r.t + (r.w() - cell * N) / 2);
+        let cell = (r.w() - self.px(8.0)) / N;
+        let inset = (r.w() - cell * N) / 2;
+        let (x0, y0) = (r.l + inset, r.t + inset);
         let full = self.shot.rect();
         let clip = self.back.rect();
         let base = self.base();
