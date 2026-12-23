@@ -6,8 +6,10 @@
 mod capture;
 mod config;
 mod export;
+mod gdip;
 mod geom;
 mod lang;
+mod shapes;
 mod tray;
 
 use capture::Dib;
