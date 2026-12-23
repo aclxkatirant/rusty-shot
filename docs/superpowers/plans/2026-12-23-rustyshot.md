@@ -24,4 +24,5 @@
 - [ ] 3. `main.rs`, `tray.rs`, `lang.rs`: single instance, tray, hotkeys, quick captures, autostart
 - [ ] 4. `gdip.rs`, `shapes.rs`: run-time GDI+ and annotation shapes (unit tests)
 - [ ] 5. `toolbar.rs`, `overlay.rs`: selection, magnifier, drawing, text, undo (headless render tests)
-- [ ] 6. End-to-end run, latency and memory measurements, README
+- [ ] 6. Logo (SVG, exe and tray icon embedded by `build.rs`)
+- [ ] 7. End-to-end run, latency and memory measurements, illustrated README

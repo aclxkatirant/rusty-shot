@@ -10,7 +10,7 @@ repository = "https://github.com/aclxkatirant/rusty-shot"
 png = "0.18"
 
 [dependencies.windows-sys]
-version = "0.101"
+version = "0.59"
 features = [
   "Win32_Foundation",
   "Win32_Graphics_Dwm",
