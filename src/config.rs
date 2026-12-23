@@ -149,7 +149,7 @@ mod tests {
         assert_eq!(parse_hotkey("PrintScreen"), Some((0, 0x2C)));
         assert_eq!(parse_hotkey(" ctrl + Shift+s"), Some((MOD_CTRL | MOD_SHIFT, 0x53)));
         assert_eq!(parse_hotkey("Win+F9"), Some((MOD_WIN, 0x78)));
-        for bad in ["", "Ctrl", "A+B", "F25", "F", "Ctrl+Foo", "ş"] {
+        for bad in ["", "Ctrl", "A+B", "F25", "F0", "Ctrl+Foo", "ş"] {
             assert_eq!(parse_hotkey(bad), None, "{bad}");
         }
     }
