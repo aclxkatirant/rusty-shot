@@ -84,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "rusty-shot"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "png",
  "windows-sys",

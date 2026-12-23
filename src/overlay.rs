@@ -659,7 +659,12 @@ impl Overlay {
         let w = (self.scale * 2.0).round();
         let (l, t, rr, b) = (r.l as f32, r.t as f32, r.r as f32, r.b as f32);
         let h = w / 2.0;
-        g.poly(&[(l - h, t - h), (rr + h, t - h), (rr + h, b + h), (l - h, b + h)], ACCENT, w);
+        // The frame goes around the area, but stays on the monitor: at a screen
+        // edge, as with a maximised window, it moves just inside.
+        let mon = self.mons.iter().find(|m| r.clip(m) == *r).copied().unwrap_or(self.shot.rect());
+        let (fl, ft) = ((l - h).max(mon.l as f32 + h), (t - h).max(mon.t as f32 + h));
+        let (fr, fb) = ((rr + h).min(mon.r as f32 - h), (b + h).min(mon.b as f32 - h));
+        g.poly(&[(fl, ft), (fr, ft), (fr, fb), (fl, fb)], ACCENT, w);
         if self.sel.is_some() && self.tool.is_none() {
             let (cx, cy) = ((l + rr) / 2.0, (t + b) / 2.0);
             let s = 4.0 * self.scale;
@@ -958,6 +963,30 @@ mod tests {
         let mut o = overlay();
         drag(&mut o, (50, 600), (50, 600));
         assert_eq!(o.sel, Some(R::new(0, 50, 900, 700)));
+    }
+
+    /// A maximised window touches three screen edges; its frame must show there too.
+    #[test]
+    fn frame_is_visible_on_all_sides_at_the_screen_edge() {
+        // Alone on the screen, and on the right one of two monitors.
+        for (mons, win) in [
+            (vec![R::new(0, 0, 1280, 800)], R::new(0, 0, 1280, 760)),
+            (vec![R::new(0, 0, 640, 800), R::new(640, 0, 1280, 800)], R::new(640, 0, 1280, 760)),
+        ] {
+            for scale in [1.0, 1.25, 1.5, 2.0] {
+                let mut o = Overlay::new(screen(), vec![win], mons.clone(), scale).unwrap();
+                o.moved((900, 300));
+                assert_eq!(o.hover, Some(win));
+                let full = o.back.rect();
+                o.compose(full);
+                let red = |x: i32, y: i32| o.back.row(y, x, x + 1)[0] & 0xFFFFFF == ACCENT & 0xFFFFFF;
+                assert!(red(1000, 0), "top {scale}");
+                assert!(red(win.l, 600), "left {scale}");
+                assert!(red(1279, 600), "right {scale}");
+                assert!(red(1000, 760), "bottom {scale}");
+                assert!(win.l == 0 || !red(win.l - 1, 600), "spills onto the other monitor");
+            }
+        }
     }
 
     #[test]
