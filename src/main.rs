@@ -9,13 +9,16 @@ mod export;
 mod gdip;
 mod geom;
 mod lang;
+mod overlay;
 mod shapes;
+mod toolbar;
 mod tray;
 
 use capture::Dib;
 use config::Config;
 use geom::R;
 use lang::{tr, wide};
+use overlay::Done;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::{mem, ptr};
@@ -30,6 +33,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 /// Sent by a second instance; `wparam` is a `CMD_*` value.
 const WM_COMMAND_LINE: u32 = WM_APP + 2;
+/// Sent by the overlay; `wparam` is an `overlay::Done` value.
+const WM_OVERLAY_DONE: u32 = WM_APP + 3;
 const CLASS: &str = "RustyShotMain";
 const TIMER_AFTER_MENU: usize = 1;
 
@@ -204,7 +209,9 @@ fn quick(hwnd: HWND, r: R) {
 
 fn run(hwnd: HWND, cmd: usize) {
     match cmd {
-        CMD_REGION => {}
+        CMD_REGION => {
+            overlay::open(hwnd, WM_OVERLAY_DONE);
+        }
         CMD_FULL => quick(hwnd, capture::virtual_screen()),
         CMD_WINDOW => {
             let h = unsafe { GetForegroundWindow() };
@@ -242,6 +249,15 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
     unsafe {
         match msg {
             WM_HOTKEY | WM_COMMAND_LINE => run(hwnd, wp),
+            WM_OVERLAY_DONE => {
+                // The overlay is gone from the screen before the slower work starts.
+                if let Some((d, r)) = overlay::close() {
+                    let copy = wp == Done::Copy as usize;
+                    let save = wp == Done::Save as usize;
+                    deliver(hwnd, &d, r, copy, save);
+                }
+                trim_memory();
+            }
             WM_TRAY => match lp as u32 {
                 WM_LBUTTONUP => run(hwnd, CMD_REGION),
                 WM_RBUTTONUP => {
