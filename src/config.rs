@@ -17,6 +17,8 @@ pub struct Config {
     pub quick_copy: bool,
     pub quick_save: bool,
     pub notify: bool,
+    /// The "start with Windows" question was shown before.
+    pub autostart_asked: bool,
 }
 
 impl Default for Config {
@@ -27,6 +29,7 @@ impl Default for Config {
             quick_copy: true,
             quick_save: true,
             notify: true,
+            autostart_asked: false,
         }
     }
 }
@@ -70,6 +73,7 @@ impl Config {
                     c.quick_save = v != "copy";
                 }
                 "notify" => c.notify = v != "false",
+                "autostart_asked" => c.autostart_asked = v == "true",
                 _ => {}
             }
         }
@@ -85,6 +89,16 @@ impl Config {
         }
         let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default();
         base.join("RustyShot").join("config.ini")
+    }
+
+    /// Remembers that the question was shown. False if the file is read-only.
+    pub fn mark_asked() -> bool {
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(Self::path())
+            .and_then(|mut f| f.write_all(b"\nautostart_asked = true\n"))
+            .is_ok()
     }
 
     /// Loads the settings; the flag is true on the very first start.
@@ -156,6 +170,11 @@ mod tests {
     #[test]
     fn template_equals_defaults() {
         assert_eq!(Config::parse(TEMPLATE), Config::default());
+    }
+    #[test]
+    fn question_is_remembered() {
+        assert!(!Config::parse(TEMPLATE).autostart_asked);
+        assert!(Config::parse(&format!("{TEMPLATE}\nautostart_asked = true\n")).autostart_asked);
     }
     #[test]
     fn reads_values_and_ignores_junk() {

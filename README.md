@@ -59,8 +59,12 @@ cargo build --release
 .\target\release\rusty-shot.exe
 ```
 
-`rusty-shot.exe` tek başına çalışır, istediğin klasöre taşıyabilirsin. Her açılışta başlaması için
-tepsi simgesine sağ tıkla ve **Windows ile başlat**'ı seç.
+`rusty-shot.exe` tek başına çalışır, istediğin klasöre taşıyabilirsin. İlk açılışta
+Windows ile otomatik başlamak isteyip istemediğini sorar. Kararını sonra tepsi simgesine sağ tıklayıp
+**Windows ile başlat**'tan değiştirebilirsin.
+
+RustyShot saatin yanındaki gizli simgelerde (**^**) bekler. Hep görünsün istersen simgeyi oradan görev
+çubuğuna sürükle.
 
 ## Kısayollar
 

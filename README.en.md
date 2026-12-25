@@ -51,6 +51,10 @@ cargo build --release
 .\target\release\rusty-shot.exe
 ```
 
+The first time it runs, RustyShot asks whether to start with Windows. You can change that later: right-click
+the tray icon and choose **Start with Windows**. The icon waits among the hidden icons (**^**) next to the
+clock; drag it to the taskbar to keep it visible.
+
 ## Shortcuts
 
 | Key | Action |

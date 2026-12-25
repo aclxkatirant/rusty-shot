@@ -105,37 +105,87 @@ pub fn menu(hwnd: HWND, hotkeys: &[String; 3]) -> usize {
 }
 
 const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+/// Where Task Manager keeps its own on/off switch for the entry above.
+const APPROVED: &str =
+    "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
 
-fn autostart() -> bool {
-    unsafe {
+fn read(key: &str, kind: u32) -> Option<Vec<u8>> {
+    let mut buf = vec![0u8; 2048];
+    let mut n = buf.len() as u32;
+    let r = unsafe {
         RegGetValueW(
+            HKEY_CURRENT_USER,
+            wide(key).as_ptr(),
+            wide("RustyShot").as_ptr(),
+            kind,
+            ptr::null_mut(),
+            buf.as_mut_ptr() as _,
+            &mut n,
+        )
+    };
+    buf.truncate(n as usize);
+    (r == 0).then_some(buf)
+}
+
+fn delete(key: &str) {
+    unsafe {
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, wide(key).as_ptr(), wide("RustyShot").as_ptr())
+    };
+}
+
+/// Task Manager marks a disabled entry with an odd first byte.
+fn disabled(approved: Option<&[u8]>) -> bool {
+    approved.and_then(|b| b.first()).is_some_and(|b| b & 1 == 1)
+}
+
+pub fn autostart() -> bool {
+    read(RUN, RRF_RT_REG_SZ).is_some() && !disabled(read(APPROVED, RRF_RT_REG_BINARY).as_deref())
+}
+
+fn register() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let v = wide(&format!("\"{}\" --startup", exe.display()));
+    unsafe {
+        RegSetKeyValueW(
             HKEY_CURRENT_USER,
             wide(RUN).as_ptr(),
             wide("RustyShot").as_ptr(),
-            RRF_RT_REG_SZ,
-            ptr::null_mut(),
-            ptr::null_mut(),
-            ptr::null_mut(),
+            REG_SZ,
+            v.as_ptr() as _,
+            (v.len() * 2) as u32,
         ) == 0
     }
 }
 
-pub fn toggle_autostart() {
-    let (key, name) = (wide(RUN), wide("RustyShot"));
+pub fn set_autostart(on: bool) -> bool {
+    delete(APPROVED);
+    if on {
+        return register();
+    }
+    delete(RUN);
+    true
+}
+
+/// Keeps the entry pointing at this exe after it was moved or updated.
+pub fn refresh_autostart() {
+    if read(RUN, RRF_RT_REG_SZ).is_some() {
+        register();
+    }
+}
+
+/// Asks once whether RustyShot should start with Windows.
+pub fn ask_autostart(hwnd: HWND) -> bool {
+    let text = tr(
+        "Start RustyShot automatically with Windows?\n\nIt waits quietly among the hidden icons (^) next to the clock. You can change this later: right-click its icon.",
+        "RustyShot, Windows açılınca otomatik başlasın mı?\n\nSaatin yanındaki gizli simgelerde (^) sessizce bekler. Bunu sonra simgesine sağ tıklayıp değiştirebilirsin.",
+    );
     unsafe {
-        if autostart() {
-            RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr());
-        } else if let Ok(exe) = std::env::current_exe() {
-            let v = wide(&format!("\"{}\"", exe.display()));
-            RegSetKeyValueW(
-                HKEY_CURRENT_USER,
-                key.as_ptr(),
-                name.as_ptr(),
-                REG_SZ,
-                v.as_ptr() as _,
-                (v.len() * 2) as u32,
-            );
-        }
+        MessageBoxW(
+            hwnd,
+            wide(text).as_ptr(),
+            wide("RustyShot").as_ptr(),
+            MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND,
+        ) == IDYES
     }
 }
 
@@ -145,4 +195,17 @@ pub fn open(file: &str, args: &str) {
     unsafe {
         ShellExecuteW(ptr::null_mut(), ptr::null(), f.as_ptr(), args, ptr::null(), SW_SHOWNORMAL)
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn task_manager_switch() {
+        assert!(!disabled(None));
+        assert!(!disabled(Some(&[])));
+        assert!(!disabled(Some(&[2, 0, 0, 0])));
+        assert!(disabled(Some(&[3, 0, 0, 0])));
+    }
 }

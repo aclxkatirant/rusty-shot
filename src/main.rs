@@ -36,6 +36,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 const WM_COMMAND_LINE: u32 = WM_APP + 2;
 /// Sent by the overlay; `wparam` is an `overlay::Done` value.
 const WM_OVERLAY_DONE: u32 = WM_APP + 3;
+/// Shows the one-time "start with Windows" question.
+const WM_ASK_AUTOSTART: u32 = WM_APP + 4;
 const CLASS: &str = "RustyShotMain";
 const TIMER_AFTER_MENU: usize = 1;
 
@@ -60,6 +62,8 @@ fn main() {
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let arg = std::env::args().nth(1).unwrap_or_default();
+        // Started by Windows at sign-in: stay quiet.
+        let at_sign_in = arg == "--startup";
         let cmd = match arg.as_str() {
             "--full" => CMD_FULL,
             "--window" => CMD_WINDOW,
@@ -72,7 +76,7 @@ fn main() {
         CreateMutexW(ptr::null(), 0, wide("Local\\RustyShotInstance").as_ptr());
         if GetLastError() == ERROR_ALREADY_EXISTS {
             let h = FindWindowW(class.as_ptr(), ptr::null());
-            if !h.is_null() {
+            if !h.is_null() && !at_sign_in {
                 let mut pid = 0;
                 GetWindowThreadProcessId(h, &mut pid);
                 AllowSetForegroundWindow(pid);
@@ -94,6 +98,7 @@ fn main() {
         };
         RegisterClassW(&wc);
         let (config, first_run) = Config::load();
+        let asked = config.autostart_asked;
         APP.set(Some(App {
             config,
             last_file: None,
@@ -110,6 +115,11 @@ fn main() {
         }
         tray::add(hwnd);
         let all_set = register_hotkeys(hwnd);
+        tray::refresh_autostart();
+        let ask = !asked && arg.is_empty() && !tray::autostart() && Config::mark_asked();
+        if ask {
+            PostMessageW(hwnd, WM_ASK_AUTOSTART, 0, 0);
+        }
         if first_run && all_set {
             tray::balloon(
                 hwnd,
@@ -214,6 +224,17 @@ fn quick(hwnd: HWND, r: R) {
     trim_memory();
 }
 
+fn turn_autostart(hwnd: HWND, on: bool) {
+    if !tray::set_autostart(on) {
+        tray::balloon(
+            hwnd,
+            tr("Could not turn on start with Windows", "Otomatik başlatma açılamadı"),
+            tr("Windows refused the change.", "Windows değişikliği kabul etmedi."),
+            true,
+        );
+    }
+}
+
 fn run(hwnd: HWND, cmd: usize) {
     match cmd {
         CMD_REGION => {
@@ -244,7 +265,7 @@ fn run(hwnd: HWND, cmd: usize) {
             app(|a| a.config = c);
             register_hotkeys(hwnd);
         }
-        CMD_AUTOSTART => tray::toggle_autostart(),
+        CMD_AUTOSTART => turn_autostart(hwnd, !tray::autostart()),
         CMD_QUIT => unsafe {
             DestroyWindow(hwnd);
         },
@@ -256,6 +277,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
     unsafe {
         match msg {
             WM_HOTKEY | WM_COMMAND_LINE => run(hwnd, wp),
+            WM_ASK_AUTOSTART => {
+                if tray::ask_autostart(hwnd) {
+                    turn_autostart(hwnd, true);
+                }
+                trim_memory();
+            }
             WM_OVERLAY_DONE => {
                 // The overlay is gone from the screen before the slower work starts.
                 if let Some((d, r)) = overlay::close() {

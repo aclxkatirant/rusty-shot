@@ -1,6 +1,6 @@
 [package]
 name = "rusty-shot"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "A tiny, fast screenshot tool for Windows"
 license = "MIT"
